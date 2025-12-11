@@ -1,40 +1,55 @@
-import { Category, categories } from '../models/category.model';
+import  prisma  from '../prisma';
+import type { Category } from '../generated/client';
 
-
-export class CategoryService {
-static getAll(): Category[] {
-return categories;
-}
-
-
-static getById(id: number): Category {
-const cat = categories.find(c => c.id === id);
-if (!cat) throw new Error('Kategori dengan ID tersebut tidak ditemukan');
-return cat;
-}
-
-
-static create(data: { name: string; description?: string }): Category {
-const newCat: Category = {
-id: categories.length ? Math.max(...categories.map(c => c.id)) + 1 : 1,
-...data
+export const getAllCategories = async (): Promise<Category[]> => {
+  return await prisma.category.findMany();
 };
-categories.push(newCat);
-return newCat;
-}
 
+export const getCategoryById = async (id: number): Promise<Category> => {
+  const category = await prisma.category.findUnique({
+    where: { id },
+  });
+  
+  if (!category) {
+    throw new Error('Category not found');
+  }
+  
+  return category;
+};
 
-static update(id: number, data: Partial<Category>): Category {
-const index = categories.findIndex(c => c.id === id);
-if (index === -1) throw new Error('Kategori tidak ditemukan');
-categories[index] = { ...categories[index], ...data };
-return categories[index];
-}
+export const createCategory = async (data: { 
+  name: string; 
+  description?: string; 
+}): Promise<Category> => {
+  return await prisma.category.create({
+    data: {
+      name: data.name,
+      description: data.description ?? null,
+    },
+  });
+};
 
+export const updateCategory = async (id: number, data: Partial<Category>): Promise<Category> => {
+  await getCategoryById(id); // Cek existance
 
-static delete(id: number): Category {
-const index = categories.findIndex(c => c.id === id);
-if (index === -1) throw new Error('Kategori tidak ditemukan');
-return categories.splice(index, 1)[0];
-}
-}
+  return await prisma.category.update({
+    where: { id },
+    data,
+  });
+};
+
+export const deleteCategory = async (id: number): Promise<Category> => {
+  await getCategoryById(id); // Cek existance
+
+  return await prisma.category.delete({
+    where: { id },
+  });
+};
+
+export const searchCategories = async (name?: string): Promise<Category[]> => {
+  let result = await getAllCategories();
+  if (name) {
+    result = result.filter(p => p.name.toLowerCase().includes(name.toLowerCase()));
+  }
+  return result;
+};

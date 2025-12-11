@@ -1,0 +1,10 @@
+model Store {
+  id          Int       @id @default(autoincrement())
+  name        String
+  description String?
+
+  // Relasi 1-N: Satu store memiliki banyak product
+  products    Product[]
+
+  @@map("stores")
+}

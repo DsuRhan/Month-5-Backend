@@ -1,39 +1,40 @@
-import { Request, Response } from 'express';
-import { CategoryService } from '../services/category.service';
+import type { Request, Response } from 'express';
+import * as categoryService  from '../services/category.service';
 import { asyncHandler } from '../utils/async.handler';
 import { successResponse } from '../utils/response';
 
-
-export const getAllCategories = asyncHandler(async (req: Request, res: Response) => {
-const cats = CategoryService.getAll();
-return successResponse(res, 'Daftar kategori', cats);
+export const getAllCategories = asyncHandler(async (_req: Request, res: Response) => {
+  const categories = await categoryService.getAllCategories();
+  return successResponse(res, 'Daftar kategori', categories);
 });
-
 
 export const getCategoryById = asyncHandler(async (req: Request, res: Response) => {
-const id = Number(req.params.id);
-const cat = CategoryService.getById(id);
-return successResponse(res, 'Kategori ditemukan', cat);
+  const id = parseInt(req.params.id!);
+  const category = await categoryService.getCategoryById(id);
+  return successResponse(res, 'Kategori ditemukan', category);
 });
-
 
 export const createCategory = asyncHandler(async (req: Request, res: Response) => {
-const { name, description } = req.body;
-const cat = CategoryService.create({ name, description });
-return successResponse(res, 'Kategori berhasil ditambahkan', cat, null, 201);
+  const category = await categoryService.createCategory(req.body);
+  return successResponse(res, 'Kategori berhasil ditambahkan', category, null, 201);
 });
-
 
 export const updateCategory = asyncHandler(async (req: Request, res: Response) => {
-const id = Number(req.params.id);
-const cat = CategoryService.update(id, req.body);
-return successResponse(res, 'Kategori berhasil diupdate', cat);
+  const id = parseInt(req.params.id!);
+  const category = await categoryService.updateCategory(id, req.body);
+  return successResponse(res, 'Kategori berhasil diupdate', category);
 });
-
 
 export const deleteCategory = asyncHandler(async (req: Request, res: Response) => {
-const id = Number(req.params.id);
-const cat = CategoryService.delete(id);
-return successResponse(res, 'Kategori berhasil dihapus', cat);
+  const id = parseInt(req.params.id!);
+  const category = await categoryService.deleteCategory(id);
+  return successResponse(res, 'Kategori berhasil dihapus', category);
 });
 
+export const searchCategories = asyncHandler(async (req: Request, res: Response) => {
+  const { name } = req.query;
+  const categories = await categoryService.searchCategories(
+    name as string, 
+  );
+  return successResponse(res, 'Hasil pencarian', categories);
+});

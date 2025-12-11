@@ -1,16 +1,13 @@
-import { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import { errorResponse } from '../utils/response';
 import { NODE_ENV } from '../utils/env';
 
+export const errorHandler = (err: any, _req: Request, res: Response, _next: NextFunction) => {
+  console.error('ERROR:', err.message);
 
-export const errorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
-console.error('ERROR:', err?.message || err);
+  const statusCode = err.message.includes('tidak ditemukan') ? 404 : 400;
 
-
-const statusCode = err?.status || (err?.message && String(err.message).toLowerCase().includes('tidak ditemukan') ? 404 : 400);
-const message = err?.message || 'Terjadi kesalahan server';
-const errors = err?.errors || (NODE_ENV === 'development' ? { stack: err?.stack } : null);
-
-
-return errorResponse(res, message, statusCode, Array.isArray(errors) ? errors : (errors ? { stack: errors.stack || JSON.stringify(errors) } : null));
+  errorResponse(res, err.message || 'Terjadi kesalahan server', statusCode, 
+    NODE_ENV === 'development' ? { stack: err.stack } : null
+  );
 };

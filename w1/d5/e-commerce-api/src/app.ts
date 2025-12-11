@@ -3,7 +3,8 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import cors from 'cors';
 import productRoutes from './routes/product.route';
-import categoryRoutes from './routes/category.route'
+import categoryRoutes from './routes/category.route';
+import storeRoutes from './routes/store.route';
 import { errorHandler } from './middlewares/error.handler';
 
 const app = express();
@@ -29,8 +30,8 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api', productRoutes);
-app.use('/api', categoryRoutes)
-
+app.use('/api', categoryRoutes);
+app.use('/api', storeRoutes);
 // Error handler harus di paling bawah!
 // Middleware error handling dengan 4 parameter (`err, req, res, next`) harus selalu 
 // diletakkan PALING AKHIR di antara semua middleware dan route lainnya. 

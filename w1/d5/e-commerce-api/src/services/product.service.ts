@@ -1,47 +1,75 @@
-import { Product, products } from '../models/product.model';
+import  prisma  from '../prisma';
+import type { Product } from '../generated/client';
 
-export class ProductService {
-  static getAll(): Product[] {
-    return products;
-  }
-
-  static getById(id: number): Product {
-    const product = products.find(p => p.id === id);
-    if (!product) throw new Error('Produk dengan ID tersebut tidak ditemukan');
-    return product;
-  }
-
-  static create(data: { nama: string; deskripsi: string; harga: number ; stok: number }): Product {
-    const newProduct = {
-      id: products.length + 1,
-      ...data
-    };
-    products.push(newProduct);
-    return newProduct;
-  }
-
-  static update(id: number, data: Partial<Product>): Product {
-    const index = products.findIndex(p => p.id === id);
-    if (index === -1) throw new Error('Produk tidak ditemukan');
-    products[index] = { ...products[index], ...data };
-    return products[index];
-  }
-
-  static delete(id: number): Product {
-    const index = products.findIndex(p => p.id === id);
-    if (index === -1) throw new Error('Produk tidak ditemukan');
-    return products.splice(index, 1)[0];
-  }
-
-  // Fitur search yang diminta di tugas
-  static search(name?: string, maxPrice?: number): Product[] {
-    let result = products;
-    if (name) {
-      result = result.filter(p => p.nama.toLowerCase().includes(name.toLowerCase()));
+export const getAllProducts = async () => {
+  return await prisma.product.findMany({
+    include: {
+      category: true // Sertakan data kategori
     }
-    if (maxPrice) {
-      result = result.filter(p => p.harga <= maxPrice);
-    }
-    return result;
+  });
+};
+
+export const getProductById = async (id: number): Promise<Product> => {
+  const product = await prisma.product.findUnique({
+    where: { id },
+  });
+  
+  if (!product) {
+    throw new Error('Product not found');
   }
-}
+  
+  return product;
+};
+
+export const createProduct = async (data: { 
+  name: string; 
+  price: number; 
+  stock: number;
+  description?: string;
+  categoryId?: number;
+  storeId?: number; // NEW
+}) => {
+  return await prisma.product.create({
+    data: {
+      name: data.name,
+      price: data.price,
+      stock: data.stock,
+      description: data.description ?? null,
+      categoryId: data.categoryId ?? null,
+      storeId: data.storeId ?? null   // NEW
+    },
+    include: {
+      store: true,        // supaya langsung tampil info store
+      category: true      // optional, sesuai kebutuhan
+    }
+  });
+};
+
+
+export const updateProduct = async (id: number, data: Partial<Product>): Promise<Product> => {
+  await getProductById(id); // Cek existance
+
+  return await prisma.product.update({
+    where: { id },
+    data,
+  });
+};
+
+export const deleteProduct = async (id: number): Promise<Product> => {
+  await getProductById(id); // Cek existance
+
+  return await prisma.product.delete({
+    where: { id },
+  });
+};
+
+export const searchProducts = async (name?: string, maxPrice?: number): Promise<Product[]> => {
+  let result = await getAllProducts();
+  if (name) {
+    result = result.filter(p => p.name.toLowerCase().includes(name.toLowerCase()));
+  }
+  if (maxPrice) {
+    result = result.filter(p => p.price.toNumber() <= maxPrice);
+  }
+  return result;
+};

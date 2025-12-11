@@ -1,31 +1,39 @@
-import { body, param, validationResult, ValidationChain } from 'express-validator';
-import { Request, Response, NextFunction } from 'express';
+import { body, param, validationResult, type ValidationChain } from 'express-validator';
+import type { Request, Response, NextFunction } from 'express';
 import { errorResponse } from '../utils/response';
-import { ApiError } from '../utils/api.error';
 
-
+// Helper function untuk menjalankan validasi
 export const validate = (validations: ValidationChain[]) => {
-return async (req: Request, res: Response, next: NextFunction) => {
-await Promise.all(validations.map(validation => validation.run(req)));
-const errors = validationResult(req);
-if (errors.isEmpty()) return next();
+  return async (req: Request, res: Response, next: NextFunction) => {
+    await Promise.all(validations.map(validation => validation.run(req)));
 
+    const errors = validationResult(req);
+    if (errors.isEmpty()) {
+      return next();
+    }
 
-const errorList = errors.array().map(err => ({
-  field: err || 'unknown',
-  message: err.msg
-}));// throw as ApiError is preferred so global error handler handles it
-throw new ApiError('Validasi gagal', 400, errorList);
+    const errorList = errors.array().map((err: any) => ({
+      field: err.path || err.param || 'unknown',
+      message: err.msg
+    }));
+
+    return errorResponse(res, 'Validasi gagal', 400, errorList);
+  };
 };
-};
 
-
-export const categoryCreateValidation = [
-body('name').trim().notEmpty().withMessage('Nama kategori wajib diisi').isString().withMessage('Nama kategori harus string').isLength({ min: 2 }).withMessage('Nama kategori minimal 2 karakter'),
-body('description').optional().isString().withMessage('Description harus string')
+export const createCategoryValidation = [
+  body('name')
+    .trim()
+    .notEmpty().withMessage('Nama kategori wajib diisi')
+    .isLength({ min: 3 }).withMessage('Nama kategori minimal 3 karakter'),
+  
+  body('description')
+    .trim()
+    .optional()
+    .isLength({ min: 10 }).withMessage('Deskripsi minimal 10 karakter jika diisi')
 ];
 
-
 export const getCategoryByIdValidation = [
-param('id').notEmpty().withMessage('ID wajib diisi').isInt({ gt: 0 }).withMessage('ID harus bilangan bulat positif')
+  param('id')
+    .isNumeric().withMessage('ID harus angka')
 ];
