@@ -14,7 +14,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "ISC",471
   "type": "module",
   "dependencies": {
     "@prisma/adapter-pg": "^7.1.0",

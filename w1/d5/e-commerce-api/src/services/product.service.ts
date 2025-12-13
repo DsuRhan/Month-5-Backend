@@ -5,13 +5,17 @@ export const getAllProducts = async () => {
   return await prisma.product.findMany({
     include: {
       category: true // Sertakan data kategori
-    }
+    },
+    where: { deletedAt: null } // Hanya produk yang tidak dihapus
   });
 };
 
-export const getProductById = async (id: number): Promise<Product> => {
+export const getProductById = async (id: string): Promise<Product> => {
   const product = await prisma.product.findUnique({
-    where: { id },
+    where: { 
+      id, 
+      deletedAt: null // Hanya produk yang tidak dihapus
+    },
   });
   
   if (!product) {
@@ -26,8 +30,8 @@ export const createProduct = async (data: {
   price: number; 
   stock: number;
   description?: string;
-  categoryId?: number;
-  storeId?: number; // NEW
+  categoryId?: string;
+  storeId?: string; // NEW
 }) => {
   return await prisma.product.create({
     data: {
@@ -36,7 +40,7 @@ export const createProduct = async (data: {
       stock: data.stock,
       description: data.description ?? null,
       categoryId: data.categoryId ?? null,
-      storeId: data.storeId ?? null   // NEW
+      storeId: data.storeId ?? null,   // NEW
     },
     include: {
       store: true,        // supaya langsung tampil info store
@@ -46,7 +50,7 @@ export const createProduct = async (data: {
 };
 
 
-export const updateProduct = async (id: number, data: Partial<Product>): Promise<Product> => {
+export const updateProduct = async (id: string, data: Partial<Product>): Promise<Product> => {
   await getProductById(id); // Cek existance
 
   return await prisma.product.update({
@@ -55,11 +59,12 @@ export const updateProduct = async (id: number, data: Partial<Product>): Promise
   });
 };
 
-export const deleteProduct = async (id: number): Promise<Product> => {
+export const deleteProduct = async (id: string): Promise<Product> => {
   await getProductById(id); // Cek existance
 
-  return await prisma.product.delete({
+  return await prisma.product.update({
     where: { id },
+    data: { deletedAt: new Date() }
   });
 };
 

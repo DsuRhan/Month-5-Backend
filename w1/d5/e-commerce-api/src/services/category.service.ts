@@ -2,12 +2,20 @@ import  prisma  from '../prisma';
 import type { Category } from '../generated/client';
 
 export const getAllCategories = async (): Promise<Category[]> => {
-  return await prisma.category.findMany();
+  return await prisma.category.findMany({
+    include: {
+      products: true // Sertakan produk terkait
+    },
+    where: { deletedAt: null }
+  });
 };
 
-export const getCategoryById = async (id: number): Promise<Category> => {
+export const getCategoryById = async (id: string): Promise<Category> => {
   const category = await prisma.category.findUnique({
-    where: { id },
+    where: { id, deletedAt: null },
+    include: {
+      products: true // Sertakan produk terkait
+    },
   });
   
   if (!category) {
@@ -29,7 +37,7 @@ export const createCategory = async (data: {
   });
 };
 
-export const updateCategory = async (id: number, data: Partial<Category>): Promise<Category> => {
+export const updateCategory = async (id: string, data: Partial<Category>): Promise<Category> => {
   await getCategoryById(id); // Cek existance
 
   return await prisma.category.update({
@@ -38,11 +46,12 @@ export const updateCategory = async (id: number, data: Partial<Category>): Promi
   });
 };
 
-export const deleteCategory = async (id: number): Promise<Category> => {
+export const deleteCategory = async (id: string): Promise<Category> => {
   await getCategoryById(id); // Cek existance
 
-  return await prisma.category.delete({
+  return await prisma.category.update({
     where: { id },
+    data: { deletedAt: new Date() }
   });
 };
 

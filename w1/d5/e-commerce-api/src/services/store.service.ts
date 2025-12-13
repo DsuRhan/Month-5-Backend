@@ -1,13 +1,21 @@
 import  prisma  from '../prisma';
-import type { Category, Store } from '../generated/client';
+import type { Store } from '../generated/client';
 
 export const getAllStores = async (): Promise<Store[]> => {
-  return await prisma.store.findMany();
+  return await prisma.store.findMany({
+    include: {
+      products: true // Sertakan produk terkait
+    },
+    where: { deletedAt: null }
+  });
 };
 
-export const getStoreById = async (id: number): Promise<Store> => {
+export const getStoreById = async (id: string): Promise<Store> => {
   const store = await prisma.store.findUnique({
-    where: { id },
+    where: { id, deletedAt: null },
+    include: {
+      products: true // Sertakan produk terkait
+    },
   });
   
   if (!store) {
@@ -29,7 +37,7 @@ export const createStore = async (data: {
   });
 };
 
-export const updateStore = async (id: number, data: Partial<Store>): Promise<Store> => {
+export const updateStore = async (id: string, data: Partial<Store>): Promise<Store> => {
   await getStoreById(id); // Cek existance
 
   return await prisma.store.update({
@@ -38,11 +46,12 @@ export const updateStore = async (id: number, data: Partial<Store>): Promise<Sto
   });
 };
 
-export const deleteStore = async (id: number): Promise<Store> => {
+export const deleteStore = async (id: string): Promise<Store> => {
   await getStoreById(id); // Cek existance
 
-  return await prisma.store.delete({
+  return await prisma.store.update({
     where: { id },
+    data: { deletedAt: new Date() }
   });
 };
 

@@ -1,8 +1,10 @@
 model Store {
-  id          Int       @id @default(autoincrement())
+  id          String       @id @default(uuid()) @db.Uuid
   name        String
   description String?
-
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
   // Relasi 1-N: Satu store memiliki banyak product
   products    Product[]
 
