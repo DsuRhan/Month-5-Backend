@@ -32,3 +32,18 @@ export type Product = Prisma.ProductModel
  * 
  */
 export type Store = Prisma.StoreModel
+/**
+ * Model Transaction
+ * 
+ */
+export type Transaction = Prisma.TransactionModel
+/**
+ * Model TransactionItem
+ * 
+ */
+export type TransactionItem = Prisma.TransactionItemModel
+/**
+ * Model User
+ * 
+ */
+export type User = Prisma.UserModel
