@@ -19,6 +19,8 @@ async function main() {
         create: {
             name: "Budi Santoso",
             email: "user1@example.com",
+            password: "password123",
+            role: "USER",
         },
     });
 
@@ -28,6 +30,8 @@ async function main() {
         create: {
             name: "Siti Aminah",
             email: "user2@example.com",
+            password: "password123",
+            role: "USER",
         },
     });
 

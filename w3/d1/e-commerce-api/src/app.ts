@@ -5,6 +5,9 @@ import cors from 'cors';
 import productRoutes from './routes/product.route';
 import categoryRoutes from './routes/category.route';
 import storeRoutes from './routes/store.route';
+import userRoutes from './routes/user.route';
+import authRoutes from './routes/auth.route';
+import transactionRoutes from './routes/transaction.route';
 import { errorHandler } from './middlewares/error.handler';
 
 const app = express();
@@ -32,6 +35,9 @@ app.get('/', (req, res) => {
 app.use('/api', productRoutes);
 app.use('/api', categoryRoutes);
 app.use('/api', storeRoutes);
+app.use('/api', userRoutes);
+app.use('/api', authRoutes);
+app.use('/api', transactionRoutes);
 // Error handler harus di paling bawah!
 // Middleware error handling dengan 4 parameter (`err, req, res, next`) harus selalu 
 // diletakkan PALING AKHIR di antara semua middleware dan route lainnya. 
