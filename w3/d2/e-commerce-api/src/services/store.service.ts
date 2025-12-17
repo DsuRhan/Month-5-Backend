@@ -25,18 +25,18 @@ export const getStoreById = async (id: string): Promise<Store> => {
   return store;
 };
 
-export const createStore = async (data: { 
-  name: string; 
-  description?: string; 
-}): Promise<Store> => {
-  return await prisma.store.create({
+export const createStore = async (
+  userId: string,
+  data: { name: string; description?: string }
+) => {
+  return prisma.store.create({
     data: {
       name: data.name,
       description: data.description ?? null,
-    },
+      userId
+    }
   });
 };
-
 export const updateStore = async (id: string, data: Partial<Store>): Promise<Store> => {
   await getStoreById(id); // Cek existance
 

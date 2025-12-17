@@ -14,11 +14,19 @@ export const getStoreById = asyncHandler(async (req: Request, res: Response) => 
   return successResponse(res, 'Store ditemukan', store);
 });
 
-export const createStore = asyncHandler(async (req: Request, res: Response) => {
-  const store = await storeService.createStore(req.body);
-  return successResponse(res, 'Store berhasil ditambahkan', store, null, 201);
-});
+export const createStore = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
 
+    const store = await storeService.createStore(userId, req.body);
+    res.status(201).json(store);
+  } catch (error) {
+    res.status(500).json({ message: "Gagal membuat store" });
+  }
+};
 export const updateStore = asyncHandler(async (req: Request, res: Response) => {
   const id = (req.params.id!);
   const store = await storeService.updateStore(id, req.body);
