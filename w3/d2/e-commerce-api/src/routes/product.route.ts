@@ -4,8 +4,7 @@ import {
   getProductById,
   createProduct,
   updateProduct,
-  deleteProduct,
-  searchProducts
+  deleteProduct
 } from '../controllers/product.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { upload } from '../middlewares/upload.middleware';
@@ -18,7 +17,6 @@ import {
 const router = Router();
 
 router.get('/products', authenticate, getAllProducts);
-router.get('/products/search', authenticate, searchProducts); // Route search harus sebelum :id
 router.get(
   '/products/:id',
   authenticate,

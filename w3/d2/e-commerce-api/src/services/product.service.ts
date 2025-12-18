@@ -1,6 +1,63 @@
 import prisma from '../prisma';
 import type { Product } from '../generated/client';
 
+/* =========================
+   PAGINATION + SEARCH
+========================= */
+
+interface FindAllParams {
+  page: number;
+  limit: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+}
+
+export const findAllProducts = async (params: FindAllParams) => {
+  const { page, limit, search, sortBy, sortOrder } = params;
+
+  const skip = (page - 1) * limit;
+
+  const whereClause: any = {
+    deletedAt: null
+  };
+
+  if (search) {
+    whereClause.name = {
+      contains: search,
+      mode: 'insensitive'
+    };
+  }
+
+  const products = await prisma.product.findMany({
+    skip,
+    take: limit,
+    where: whereClause,
+    orderBy: sortBy
+      ? { [sortBy]: sortOrder || 'desc' }
+      : { createdAt: 'desc' },
+    include: {
+      category: true,
+      store: true
+    }
+  });
+
+  const totalItems = await prisma.product.count({
+    where: whereClause
+  });
+
+  return {
+    products,
+    totalItems,
+    totalPages: Math.ceil(totalItems / limit),
+    currentPage: page
+  };
+};
+
+/* =========================
+   EXISTING LOGIC (UNCHANGED)
+========================= */
+
 export const getAllProducts = async () => {
   return await prisma.product.findMany({
     include: {
@@ -33,7 +90,7 @@ export const createProduct = async (data: {
   description?: string;
   categoryId?: string;
   storeId?: string;
-  image: string; // ✅ NEW
+  image: string;
 }) => {
   return await prisma.product.create({
     data: {
@@ -43,7 +100,7 @@ export const createProduct = async (data: {
       stock: data.stock,
       categoryId: data.categoryId ?? null,
       storeId: data.storeId ?? null,
-      image: data.image // ✅ SAVE IMAGE
+      image: data.image
     },
     include: {
       store: true,

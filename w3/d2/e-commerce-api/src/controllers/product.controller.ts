@@ -3,17 +3,54 @@ import * as ProductService from '../services/product.service';
 import { asyncHandler } from '../utils/async.handler';
 import { successResponse } from '../utils/response';
 
-export const getAllProducts = asyncHandler(async (_req: Request, res: Response) => {
-  const products = await ProductService.getAllProducts();
-  return successResponse(res, 'Daftar produk', products);
+/* =========================
+   GET ALL (PAGINATION + SEARCH + SORT)
+========================= */
+export const getAllProducts = asyncHandler(async (req: Request, res: Response) => {
+  // 1. Ambil Query Params dengan Default Value
+  const page = Number(req.query.page) || 1;
+  const limit = Number(req.query.limit) || 10;
+  const search = req.query.search as string;
+  const sortBy = req.query.sortBy as string;
+  const sortOrder = (req.query.sortOrder as 'asc' | 'desc') || 'desc';
+
+  // 2. Panggil Service
+  const result = await ProductService.findAllProducts({
+    page,
+    limit,
+    search,
+    sortBy,
+    sortOrder
+  });
+
+  // 3. Pagination Metadata
+  const pagination = {
+    page: result.currentPage,
+    limit,
+    total: result.totalItems,
+    totalPages: result.totalPages
+  };
+
+  return successResponse(
+    res,
+    'Daftar produk berhasil diambil',
+    result.products,
+    pagination
+  );
 });
 
+/* =========================
+   GET BY ID
+========================= */
 export const getProductById = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id!;
   const product = await ProductService.getProductById(id);
   return successResponse(res, 'Produk ditemukan', product);
 });
 
+/* =========================
+   CREATE
+========================= */
 export const createProduct = asyncHandler(async (req: Request, res: Response) => {
   const file = req.file;
 
@@ -24,10 +61,12 @@ export const createProduct = asyncHandler(async (req: Request, res: Response) =>
   const imageUrl = `/public/uploads/${file.filename}`;
 
   const productData = {
-    ...req.body,
+    name: req.body.name,
+    description: req.body.description,
     price: Number(req.body.price),
     stock: Number(req.body.stock),
-    categoryId: Number(req.body.categoryId),
+    categoryId: req.body.categoryId ?? undefined,
+    storeId: req.body.storeId ?? undefined,
     image: imageUrl
   };
 
@@ -35,40 +74,34 @@ export const createProduct = asyncHandler(async (req: Request, res: Response) =>
   return successResponse(res, 'Produk berhasil ditambahkan', product, null, 201);
 });
 
+/* =========================
+   UPDATE
+========================= */
 export const updateProduct = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id!;
   const file = req.file;
 
-  let productData = {
+  const productData: any = {
     ...req.body,
-    price: Number(req.body.price),
-    stock: Number(req.body.stock),
-    categoryId: Number(req.body.categoryId)
+    price: req.body.price ? Number(req.body.price) : undefined,
+    stock: req.body.stock ? Number(req.body.stock) : undefined,
+    categoryId: req.body.categoryId ?? undefined,
+    storeId: req.body.storeId ?? undefined
   };
 
   if (file) {
-    const imageUrl = `/public/uploads/${file.filename}`;
-    productData = {
-      ...productData,
-      image: imageUrl
-    };
+    productData.image = `/public/uploads/${file.filename}`;
   }
 
   const product = await ProductService.updateProduct(id, productData);
   return successResponse(res, 'Produk berhasil diupdate', product);
 });
 
+/* =========================
+   DELETE (SOFT)
+========================= */
 export const deleteProduct = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id!;
   const product = await ProductService.deleteProduct(id);
   return successResponse(res, 'Produk berhasil dihapus', product);
-});
-
-export const searchProducts = asyncHandler(async (req: Request, res: Response) => {
-  const { name, max_price } = req.query;
-  const products = await ProductService.searchProducts(
-    name as string,
-    max_price ? Number(max_price) : undefined
-  );
-  return successResponse(res, 'Hasil pencarian', products);
 });
