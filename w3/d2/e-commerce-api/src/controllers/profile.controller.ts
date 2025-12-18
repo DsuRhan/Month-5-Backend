@@ -1,44 +1,85 @@
 import type { Request, Response } from "express";
 import * as profileService from "../services/profile.service";
 
+/* =========================
+   CREATE PROFILE
+========================= */
 export const store = async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
-    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
 
-    const profile = await profileService.createProfile(userId, req.body);
+    const profile = await profileService.createProfile({
+      userId,
+      name: req.body.name,
+      gender: req.body.gender,
+      address: req.body.address,
+      image: req.body.image
+    });
+
     res.status(201).json(profile);
-  } catch (error) {
-    res.status(500).json({ message: "Failed create profile" });
+  } catch (error: any) {
+    res.status(400).json({
+      message: error.message ?? "Failed create profile"
+    });
   }
 };
 
+/* =========================
+   GET PROFILE (BY USER)
+========================= */
 export const show = async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
-    const profile = await profileService.getProfileByUserId(userId!);
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const profile = await profileService.getProfileByUserId(userId);
     res.json(profile);
-  } catch {
-    res.status(404).json({ message: "Profile not found" });
+  } catch (error: any) {
+    res.status(404).json({
+      message: error.message ?? "Profile not found"
+    });
   }
 };
 
+/* =========================
+   UPDATE PROFILE
+========================= */
 export const update = async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
-    const profile = await profileService.updateProfile(userId!, req.body);
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const profile = await profileService.updateProfile(userId, req.body);
     res.json(profile);
-  } catch {
-    res.status(400).json({ message: "Update failed" });
+  } catch (error: any) {
+    res.status(400).json({
+      message: error.message ?? "Update failed"
+    });
   }
 };
 
+/* =========================
+   DELETE PROFILE
+========================= */
 export const destroy = async (req: Request, res: Response) => {
   try {
     const userId = req.user?.id;
-    await profileService.deleteProfile(userId!);
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    await profileService.deleteProfile(userId);
     res.status(204).send();
-  } catch {
-    res.status(400).json({ message: "Delete failed" });
+  } catch (error: any) {
+    res.status(400).json({
+      message: error.message ?? "Delete failed"
+    });
   }
 };

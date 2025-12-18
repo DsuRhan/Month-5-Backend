@@ -19,6 +19,7 @@ const fileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFil
     cb(null, false);
   }
 };
+export const uploadnone = multer();
 
 export const upload = multer({ 
   storage: storage,
