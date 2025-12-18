@@ -1,66 +1,71 @@
-import  prisma  from '../prisma';
+import prisma from '../prisma';
 import type { Product } from '../generated/client';
 
 export const getAllProducts = async () => {
   return await prisma.product.findMany({
     include: {
-      category: true // Sertakan data kategori
+      category: true,
+      store: true
     },
-    where: { deletedAt: null } // Hanya produk yang tidak dihapus
+    where: { deletedAt: null }
   });
 };
 
 export const getProductById = async (id: string): Promise<Product> => {
-  const product = await prisma.product.findUnique({
-    where: { 
-      id, 
-      deletedAt: null // Hanya produk yang tidak dihapus
-    },
+  const product = await prisma.product.findFirst({
+    where: {
+      id,
+      deletedAt: null
+    }
   });
-  
+
   if (!product) {
     throw new Error('Product not found');
   }
-  
+
   return product;
 };
 
-export const createProduct = async (data: { 
-  name: string; 
-  price: number; 
+export const createProduct = async (data: {
+  name: string;
+  price: number;
   stock: number;
   description?: string;
   categoryId?: string;
-  storeId?: string; // NEW
+  storeId?: string;
+  image: string; // ✅ NEW
 }) => {
   return await prisma.product.create({
     data: {
       name: data.name,
+      description: data.description ?? null,
       price: data.price,
       stock: data.stock,
-      description: data.description ?? null,
       categoryId: data.categoryId ?? null,
-      storeId: data.storeId ?? null,   // NEW
+      storeId: data.storeId ?? null,
+      image: data.image // ✅ SAVE IMAGE
     },
     include: {
-      store: true,        // supaya langsung tampil info store
-      category: true      // optional, sesuai kebutuhan
+      store: true,
+      category: true
     }
   });
 };
 
-
-export const updateProduct = async (id: string, data: Partial<Product>): Promise<Product> => {
-  await getProductById(id); // Cek existance
+export const updateProduct = async (
+  id: string,
+  data: Partial<Product>
+): Promise<Product> => {
+  await getProductById(id);
 
   return await prisma.product.update({
     where: { id },
-    data,
+    data
   });
 };
 
 export const deleteProduct = async (id: string): Promise<Product> => {
-  await getProductById(id); // Cek existance
+  await getProductById(id);
 
   return await prisma.product.update({
     where: { id },
@@ -68,13 +73,21 @@ export const deleteProduct = async (id: string): Promise<Product> => {
   });
 };
 
-export const searchProducts = async (name?: string, maxPrice?: number): Promise<Product[]> => {
+export const searchProducts = async (
+  name?: string,
+  maxPrice?: number
+): Promise<Product[]> => {
   let result = await getAllProducts();
+
   if (name) {
-    result = result.filter(p => p.name.toLowerCase().includes(name.toLowerCase()));
+    result = result.filter(p =>
+      p.name.toLowerCase().includes(name.toLowerCase())
+    );
   }
+
   if (maxPrice) {
     result = result.filter(p => p.price.toNumber() <= maxPrice);
   }
+
   return result;
 };

@@ -1,13 +1,15 @@
 model User {
   id           String       @id @default(uuid()) @db.Uuid
-  name         String
+  username     String       @unique
   email        String       @unique
   password     String
   role         String       @default("USER")
 
-  // === RELASI STORE (NEW) ===
-  stores       Store[]
+  // === RELASI PROFILE (1 : 1) ===
+  profile      Profile?
 
+  // === RELASI STORE ===
+  stores       Store[]
   transactions Transaction[]
 
   createdAt    DateTime     @default(now())
