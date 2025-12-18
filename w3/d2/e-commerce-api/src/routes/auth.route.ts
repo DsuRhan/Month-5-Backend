@@ -1,9 +1,25 @@
-import { Router } from 'express';
-import * as AuthController from '../controllers/auth.controller';
+import { Router } from "express";
+import { register, login } from "../controllers/auth.controller";
+import { validate } from "../utils/validate";
+import {
+  registerValidation,
+  loginValidation
+} from "../middlewares/auth.validation";
+import { upload } from "../middlewares/upload.middleware";
 
 const router = Router();
 
-router.post('/auth/register', AuthController.register);
-router.post('/auth/login', AuthController.login);
+router.post(
+  "/auth/register",
+  upload.none(),
+  validate(registerValidation),
+  register
+);
+
+router.post(
+  "/auth/login",
+  validate(loginValidation),
+  login
+);
 
 export default router;

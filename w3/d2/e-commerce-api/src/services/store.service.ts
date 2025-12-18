@@ -1,14 +1,58 @@
-import  prisma  from '../prisma';
+//src/services/store.service.ts
+import prisma from '../prisma';
 import type { Store } from '../generated/client';
 
-export const getAllStores = async (): Promise<Store[]> => {
-  return await prisma.store.findMany({
+/* =========================
+   PAGINATION + SEARCH
+========================= */
+interface FindAllStoreParams {
+  page: number;
+  limit: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+}
+
+export const findAllStores = async (params: FindAllStoreParams) => {
+  const { page, limit, search, sortBy, sortOrder } = params;
+
+  const skip = (page - 1) * limit;
+
+  const whereClause: any = {
+    deletedAt: null
+  };
+
+  if (search) {
+    whereClause.name = {
+      contains: search,
+      mode: 'insensitive'
+    };
+  }
+
+  const stores = await prisma.store.findMany({
+    skip,
+    take: limit,
+    where: whereClause,
+    orderBy: sortBy
+      ? { [sortBy]: sortOrder || 'desc' }
+      : { createdAt: 'desc' },
     include: {
-      products: true // Sertakan produk terkait
-    },
-    where: { deletedAt: null }
+      products: true
+    }
   });
+
+  const totalItems = await prisma.store.count({
+    where: whereClause
+  });
+
+  return {
+    stores,
+    totalItems,
+    totalPages: Math.ceil(totalItems / limit),
+    currentPage: page
+  };
 };
+
 
 export const getStoreById = async (id: string): Promise<Store> => {
   const store = await prisma.store.findUnique({
@@ -53,12 +97,4 @@ export const deleteStore = async (id: string): Promise<Store> => {
     where: { id },
     data: { deletedAt: new Date() }
   });
-};
-
-export const searchStores = async (name?: string): Promise<Store[]> => {
-  let result = await getAllStores();
-  if (name) {
-    result = result.filter(p => p.name.toLowerCase().includes(name.toLowerCase()));
-  }
-  return result;
 };

@@ -1,14 +1,58 @@
-import  prisma  from '../prisma';
+//src/services/category.service.ts
+import prisma from '../prisma';
 import type { Category } from '../generated/client';
 
-export const getAllCategories = async (): Promise<Category[]> => {
-  return await prisma.category.findMany({
+/* =========================
+   PAGINATION + SEARCH
+========================= */
+interface FindAllCategoryParams {
+  page: number;
+  limit: number;
+  search?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+}
+
+export const findAllCategories = async (params: FindAllCategoryParams) => {
+  const { page, limit, search, sortBy, sortOrder } = params;
+
+  const skip = (page - 1) * limit;
+
+  const whereClause: any = {
+    deletedAt: null
+  };
+
+  if (search) {
+    whereClause.name = {
+      contains: search,
+      mode: 'insensitive'
+    };
+  }
+
+  const categories = await prisma.category.findMany({
+    skip,
+    take: limit,
+    where: whereClause,
+    orderBy: sortBy
+      ? { [sortBy]: sortOrder || 'desc' }
+      : { createdAt: 'desc' },
     include: {
-      products: true // Sertakan produk terkait
-    },
-    where: { deletedAt: null }
+      products: true
+    }
   });
+
+  const totalItems = await prisma.category.count({
+    where: whereClause
+  });
+
+  return {
+    categories,
+    totalItems,
+    totalPages: Math.ceil(totalItems / limit),
+    currentPage: page
+  };
 };
+
 
 export const getCategoryById = async (id: string): Promise<Category> => {
   const category = await prisma.category.findUnique({
@@ -53,12 +97,4 @@ export const deleteCategory = async (id: string): Promise<Category> => {
     where: { id },
     data: { deletedAt: new Date() }
   });
-};
-
-export const searchCategories = async (name?: string): Promise<Category[]> => {
-  let result = await getAllCategories();
-  if (name) {
-    result = result.filter(p => p.name.toLowerCase().includes(name.toLowerCase()));
-  }
-  return result;
 };

@@ -8,7 +8,7 @@ const JWT_SECRET = process.env.JWT_SECRET || "secret_kunci_rahasia";
    REGISTER
 ========================= */
 export const register = async (data: {
-  name: string;
+  username: string;
   email: string;
   password: string;
   role?: string;
@@ -25,7 +25,7 @@ export const register = async (data: {
 
   const user = await prisma.user.create({
     data: {
-      username: data.name,
+      username: data.username,
       email: data.email,
       password: hashedPassword,
       role: data.role || "USER",

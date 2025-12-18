@@ -1,12 +1,39 @@
+//src/controllers/store.controller.ts
 import type { Request, Response } from 'express';
 import * as storeService  from '../services/store.service';
 import { asyncHandler } from '../utils/async.handler';
 import { successResponse } from '../utils/response';
 
-export const getAllStores = asyncHandler(async (_req: Request, res: Response) => {
-  const stores = await storeService.getAllStores();
-  return successResponse(res, 'Daftar store', stores);
+export const getAllStores = asyncHandler(async (req: Request, res: Response) => {
+  const page = Number(req.query.page) || 1;
+  const limit = Number(req.query.limit) || 10;
+  const search = req.query.search as string;
+  const sortBy = req.query.sortBy as string;
+  const sortOrder = (req.query.sortOrder as 'asc' | 'desc') || 'desc';
+
+  const result = await storeService.findAllStores({
+    page,
+    limit,
+    search,
+    sortBy,
+    sortOrder
+  });
+
+  const pagination = {
+    page: result.currentPage,
+    limit,
+    total: result.totalItems,
+    totalPages: result.totalPages
+  };
+
+  return successResponse(
+    res,
+    'Daftar store',
+    result.stores,
+    pagination
+  );
 });
+
 
 export const getStoreById = asyncHandler(async (req: Request, res: Response) => {
   const id = (req.params.id!);
@@ -38,11 +65,3 @@ export const deleteStore = asyncHandler(async (req: Request, res: Response) => {
   const store = await storeService.deleteStore(id);
   return successResponse(res, 'Store berhasil dihapus', store);
 }); 
-
-export const searchStores = asyncHandler(async (req: Request, res: Response) => {
-  const { name } = req.query;
-  const stores = await storeService.searchStores(
-    name as string, 
-  );
-  return successResponse(res, 'Hasil pencarian', stores);
-});

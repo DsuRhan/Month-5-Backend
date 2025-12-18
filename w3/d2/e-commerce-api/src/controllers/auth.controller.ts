@@ -7,7 +7,12 @@ import { successResponse } from "../utils/response";
    REGISTER
 ========================= */
 export const register = asyncHandler(async (req: Request, res: Response) => {
-  const user = await AuthService.register(req.body);
+  const user = await AuthService.register({
+    username: req.body.username,
+    email: req.body.email,
+    password: req.body.password,
+    role: req.body.role
+  });
 
   return successResponse(
     res,
@@ -22,7 +27,10 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
    LOGIN
 ========================= */
 export const login = asyncHandler(async (req: Request, res: Response) => {
-  const result = await AuthService.login(req.body);
+  const result = await AuthService.login({
+    email: req.body.email,
+    password: req.body.password
+  });
 
   return successResponse(
     res,
