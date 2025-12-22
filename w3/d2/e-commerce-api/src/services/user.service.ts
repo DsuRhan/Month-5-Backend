@@ -1,4 +1,5 @@
-import prisma from "../prisma";
+//src/services/user.service.ts
+import * as UserRepo from "../repositories/user.repository";
 import type { User } from "../generated/client";
 
 /* =========================
@@ -6,26 +7,14 @@ import type { User } from "../generated/client";
 ========================= */
 
 export const getAllUsers = async () => {
-  return await prisma.user.findMany({
-    where: { deletedAt: null },
-    include: {
-      transactions: true,
-    },
-  });
+  return await UserRepo.findAll();
 };
 
 export const getUserById = async (id: string): Promise<User> => {
-  const user = await prisma.user.findUnique({
-    where: {
-      id,
-      deletedAt: null,
-    },
-  });
-
+  const user = await UserRepo.findById(id);
   if (!user) {
     throw new Error("User not found");
   }
-
   return user;
 };
 
@@ -42,10 +31,7 @@ export const updateUser = async (
   // prevent password updates here
   delete (data as any).password;
 
-  return await prisma.user.update({
-    where: { id },
-    data,
-  });
+  return await UserRepo.update(id, data);
 };
 
 /* =========================
@@ -55,10 +41,7 @@ export const updateUser = async (
 export const deleteUser = async (id: string): Promise<User> => {
   await getUserById(id);
 
-  return await prisma.user.update({
-    where: { id },
-    data: { deletedAt: new Date() },
-  });
+  return await UserRepo.softDelete(id);
 };
 
 /* =========================
@@ -69,17 +52,12 @@ export const searchUsers = async (
   name?: string,
   email?: string
 ): Promise<User[]> => {
-  return await prisma.user.findMany({
-    where: {
-      deletedAt: null,
-      AND: [
-        name
-          ? { name: { contains: name, mode: "insensitive" } }
-          : {},
-        email
-          ? { email: { contains: email, mode: "insensitive" } }
-          : {},
-      ],
-    },
-  });
+  if (name && email) {
+    return await UserRepo.searchByName(name);
+  } else if (name) {
+    return await UserRepo.searchByName(name);
+  } else if (email) {
+    return await UserRepo.searchByEmail(email);
+  }
+  return await UserRepo.findAll();
 };

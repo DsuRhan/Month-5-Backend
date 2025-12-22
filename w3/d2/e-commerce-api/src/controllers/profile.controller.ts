@@ -1,3 +1,4 @@
+//src/controllers/profile.controller.ts
 import type { Request, Response } from "express";
 import * as profileService from "../services/profile.service";
 

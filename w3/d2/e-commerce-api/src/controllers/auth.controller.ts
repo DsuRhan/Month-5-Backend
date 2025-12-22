@@ -1,3 +1,4 @@
+//src/controllers/auth.controller.ts
 import type { Request, Response } from "express";
 import * as AuthService from "../services/auth.service";
 import { asyncHandler } from "../utils/async.handler";

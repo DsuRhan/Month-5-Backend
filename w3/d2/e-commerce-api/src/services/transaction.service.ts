@@ -1,22 +1,13 @@
 // src/services/transaction.service.ts
 import prisma from '../prisma';
+import * as TransactionRepo from '../repositories/transaction.repository';
 import type { Transaction } from '../generated/client';
 
 /**
  * Ambil transaksi by ID + relasi lengkap
  */
 export const getTransactionById = async (id: string): Promise<Transaction> => {
-  const transaction = await prisma.transaction.findUnique({
-    where: { id },
-    include: {
-      user: true,
-      items: {
-        include: {
-          product: true,
-        },
-      },
-    },
-  });
+  const transaction = await TransactionRepo.findById(id);
 
   if (!transaction) {
     throw new Error('Transaction not found');
@@ -101,15 +92,5 @@ export const checkout = async (
 
 
 export const getAllTransactions = async () => {
-  return await prisma.transaction.findMany({
-    where: { deletedAt: null },
-    include: {
-      user: true,
-      items: {
-        include: {
-          product: true,
-        },
-      },
-    },
-  });
-};
+  return await TransactionRepo.findAll();
+      }

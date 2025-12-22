@@ -1,3 +1,4 @@
+//src/services/auth.service.ts
 import prisma from "../prisma";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";

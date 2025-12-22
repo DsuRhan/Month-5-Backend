@@ -1,11 +1,8 @@
 //src/services/store.service.ts
-import prisma from '../prisma';
-import type { Store } from '../generated/client';
+import * as storeRepo from '../repositories/store.repository';
+import type { Prisma, Store } from '../generated/client';
 
-/* =========================
-   PAGINATION + SEARCH
-========================= */
-interface FindAllStoreParams {
+interface FindAllParams {
   page: number;
   limit: number;
   search?: string;
@@ -13,37 +10,21 @@ interface FindAllStoreParams {
   sortOrder?: 'asc' | 'desc';
 }
 
-export const findAllStores = async (params: FindAllStoreParams) => {
+export const getAllStores = async (params: FindAllParams) => {
   const { page, limit, search, sortBy, sortOrder } = params;
-
   const skip = (page - 1) * limit;
 
-  const whereClause: any = {
-    deletedAt: null
-  };
-
+  const where: Prisma.StoreWhereInput = { deletedAt: null };
   if (search) {
-    whereClause.name = {
-      contains: search,
-      mode: 'insensitive'
-    };
+    where.name = { contains: search, mode: 'insensitive' };
   }
 
-  const stores = await prisma.store.findMany({
-    skip,
-    take: limit,
-    where: whereClause,
-    orderBy: sortBy
-      ? { [sortBy]: sortOrder || 'desc' }
-      : { createdAt: 'desc' },
-    include: {
-      products: true
-    }
-  });
+  const orderBy: any = sortBy
+    ? { [sortBy]: sortOrder || 'desc' }
+    : { createdAt: 'desc' };
 
-  const totalItems = await prisma.store.count({
-    where: whereClause
-  });
+  const stores = await storeRepo.findAll(skip, limit, where, orderBy);
+  const totalItems = await storeRepo.countAll(where);
 
   return {
     stores,
@@ -53,48 +34,26 @@ export const findAllStores = async (params: FindAllStoreParams) => {
   };
 };
 
-
 export const getStoreById = async (id: string): Promise<Store> => {
-  const store = await prisma.store.findUnique({
-    where: { id, deletedAt: null },
-    include: {
-      products: true // Sertakan produk terkait
-    },
-  });
-  
-  if (!store) {
-    throw new Error('Store not found');
-  }
-  
+  const store = await storeRepo.findById(id);
+  if (!store) throw new Error('Store not found');
   return store;
 };
 
-export const createStore = async (
-  userId: string,
-  data: { name: string; description?: string }
-) => {
-  return prisma.store.create({
-    data: {
-      name: data.name,
-      description: data.description ?? null,
-      userId
-    }
-  });
-};
-export const updateStore = async (id: string, data: Partial<Store>): Promise<Store> => {
-  await getStoreById(id); // Cek existance
-
-  return await prisma.store.update({
-    where: { id },
-    data,
+export const createStore = async (userId: string, data: { name: string; description?: string }) => {
+  return storeRepo.create({
+    name: data.name,
+    description: data.description ?? null,
+    user: { connect: { id: userId } }
   });
 };
 
-export const deleteStore = async (id: string): Promise<Store> => {
-  await getStoreById(id); // Cek existance
+export const updateStore = async (id: string, data: Prisma.StoreUpdateInput) => {
+  await getStoreById(id);
+  return storeRepo.update(id, data);
+};
 
-  return await prisma.store.update({
-    where: { id },
-    data: { deletedAt: new Date() }
-  });
+export const deleteStore = async (id: string) => {
+  await getStoreById(id);
+  return storeRepo.softDelete(id);
 };
