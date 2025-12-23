@@ -1,30 +1,50 @@
-import prisma from '../prisma';
-import type { Prisma } from '../generated/client';
+// src/repositories/user.repository.ts
+import prisma from "../prisma";
+import type { Prisma } from "../generated/client";
 
-export const findAll = () =>
-  prisma.user.findMany({ where:{ deletedAt:null }, include:{ transactions:true }});
+export class UserRepository {
+  findAll() {
+    return prisma.user.findMany({
+      where: { deletedAt: null },
+      include: { transactions: true }
+    });
+  }
 
-export const findById = (id: string) =>
-  prisma.user.findFirst({ where:{ id, deletedAt:null }});
+  findById(id: string) {
+    return prisma.user.findFirst({
+      where: { id, deletedAt: null }
+    });
+  }
 
-export const update = (id: string, data: Prisma.UserUpdateInput) =>
-  prisma.user.update({ where:{ id }, data });
+  update(id: string, data: Prisma.UserUpdateInput) {
+    return prisma.user.update({
+      where: { id },
+      data
+    });
+  }
 
-export const softDelete = (id: string) =>
-  prisma.user.update({ where:{ id }, data:{ deletedAt:new Date() }});
+  softDelete(id: string) {
+    return prisma.user.update({
+      where: { id },
+      data: { deletedAt: new Date() }
+    });
+  }
 
-export const searchByName = (name: string) =>
-  prisma.user.findMany({
-    where: {
-      name: { contains: name, mode: "insensitive" },
-      deletedAt: null,
-    },
-  });
+  searchByName(name: string) {
+    return prisma.user.findMany({
+      where: {
+        username: { contains: name, mode: "insensitive" },
+        deletedAt: null
+      }
+    });
+  }
 
-export const searchByEmail = (email: string) =>
-  prisma.user.findMany({
-    where: {
-      email: { contains: email, mode: "insensitive" },
-      deletedAt: null,
-    },
-  });
+  searchByEmail(email: string) {
+    return prisma.user.findMany({
+      where: {
+        email: { contains: email, mode: "insensitive" },
+        deletedAt: null
+      }
+    });
+  }
+}

@@ -1,41 +1,22 @@
-//src/controllers/auth.controller.ts
+// src/controllers/auth.controller.ts
 import type { Request, Response } from "express";
-import * as AuthService from "../services/auth.service";
 import { asyncHandler } from "../utils/async.handler";
 import { successResponse } from "../utils/response";
+import { RegisterService, LoginService } from "../services/auth.service";
 
-/* =========================
-   REGISTER
-========================= */
-export const register = asyncHandler(async (req: Request, res: Response) => {
-  const user = await AuthService.register({
-    username: req.body.username,
-    email: req.body.email,
-    password: req.body.password,
-    role: req.body.role
+export class AuthController {
+  constructor(
+    private registerSvc: RegisterService,
+    private loginSvc: LoginService
+  ) {}
+
+  register = asyncHandler(async (req: Request, res: Response) => {
+    const user = await this.registerSvc.execute(req.body);
+    return successResponse(res, "Register berhasil", user, null, 201);
   });
 
-  return successResponse(
-    res,
-    "Register berhasil",
-    user,
-    null,
-    201
-  );
-});
-
-/* =========================
-   LOGIN
-========================= */
-export const login = asyncHandler(async (req: Request, res: Response) => {
-  const result = await AuthService.login({
-    email: req.body.email,
-    password: req.body.password
+  login = asyncHandler(async (req: Request, res: Response) => {
+    const result = await this.loginSvc.execute(req.body);
+    return successResponse(res, "Login berhasil", result);
   });
-
-  return successResponse(
-    res,
-    "Login berhasil",
-    result
-  );
-});
+}

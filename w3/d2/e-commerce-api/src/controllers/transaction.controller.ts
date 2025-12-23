@@ -1,43 +1,28 @@
-//src/controllers/transaction.controller.ts
+// src/controllers/transaction.controller.ts
+import { TransactionRepository } from "../repositories/transaction.repository";
+import { CheckoutTransactionService } from "../services/transaction.service";
+import { asyncHandler } from "../utils/async.handler";
+import { successResponse } from "../utils/response";
 import type { Request, Response } from "express";
-import * as transactionService from "../services/transaction.service";
 
-export const checkout = async (req: Request, res: Response) => {
-  try {
-    const userId = req.user?.id;
-    const { items } = req.body;
+const repo = new TransactionRepository();
+const transactionService = new CheckoutTransactionService(repo);
 
-    if (!userId) {
-      return res.status(401).json({ message: "Unauthorized" });
-    }
+export const checkout = asyncHandler(async (req: Request, res: Response) => {
+  const userId = req.user?.id;
+  const { items } = req.body;
 
-    const result = await transactionService.checkout(userId, items);
-    res.status(201).json(result);
-  } catch (error) {
-    if (error instanceof Error) {
-      res.status(400).json({ message: error.message });
-    } else {
-      res.status(500).json({ message: "Checkout failed" });
-    }
+  if (!userId) {
+    return res.status(401).json({ message: "Unauthorized" });
   }
-};
 
-export const getDetail = async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
+  const transaction = await transactionService.checkout(userId, items);
 
-    if (!id) {
-      return res.status(400).json({ message: "Transaction ID is required" });
-    }
+  return successResponse(res, "Checkout berhasil", transaction, null, 201);
+});
 
-    const result = await transactionService.getTransactionById(id);
+export const getDetail = asyncHandler(async (req: Request, res: Response) => {
+  const transaction = await transactionService.getById(req.params.id as string);
 
-    if (!result) {
-      return res.status(404).json({ message: "Transaction not found" });
-    }
-
-    res.json(result);
-  } catch (error) {
-    res.status(500).json({ message: "Error retrieval" });
-  }
-};
+  return successResponse(res, "Detail transaksi", transaction);
+});

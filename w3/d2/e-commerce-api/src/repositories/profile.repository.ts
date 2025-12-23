@@ -1,13 +1,20 @@
-import prisma from '../prisma';
+// src/repositories/profile.repository.ts
+import prisma from "../prisma";
 
-export const create = (userId: string, data: any) =>
-  prisma.profile.create({ data:{ ...data, userId }});
+export class ProfileRepository {
+  create(userId: string, data: any) {
+    return prisma.profile.create({ data: { ...data, userId } });
+  }
 
-export const findByUserId = (userId: string) =>
-  prisma.profile.findUnique({ where:{ userId }});
+  findByUserId(userId: string) {
+    return prisma.profile.findUnique({ where: { userId } });
+  }
 
-export const update = (userId: string, data: any) =>
-  prisma.profile.update({ where:{ userId }, data });
+  update(userId: string, data: any) {
+    return prisma.profile.update({ where: { userId }, data });
+  }
 
-export const remove = (userId: string) =>
-  prisma.profile.delete({ where:{ userId }});
+  delete(userId: string) {
+    return prisma.profile.delete({ where: { userId } });
+  }
+}

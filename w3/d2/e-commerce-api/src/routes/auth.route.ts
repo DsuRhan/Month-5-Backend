@@ -1,5 +1,8 @@
+// src/routes/auth.route.ts
 import { Router } from "express";
-import { register, login } from "../controllers/auth.controller";
+import { AuthController } from "../controllers/auth.controller";
+import { AuthRepository } from "../repositories/auth.repository";
+import { RegisterService, LoginService } from "../services/auth.service";
 import { validate } from "../utils/validate";
 import {
   registerValidation,
@@ -9,17 +12,22 @@ import { upload } from "../middlewares/upload.middleware";
 
 const router = Router();
 
+const authRepo = new AuthRepository();
+const registerSvc = new RegisterService(authRepo);
+const loginSvc = new LoginService(authRepo);
+const authController = new AuthController(registerSvc, loginSvc);
+
 router.post(
   "/auth/register",
   upload.none(),
   validate(registerValidation),
-  register
+  authController.register
 );
 
 router.post(
   "/auth/login",
   validate(loginValidation),
-  login
+  authController.login
 );
 
 export default router;

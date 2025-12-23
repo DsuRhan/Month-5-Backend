@@ -1,35 +1,40 @@
-import type { Request, Response } from 'express';
-import * as userService  from '../services/user.service';
-import { asyncHandler } from '../utils/async.handler';
-import { successResponse } from '../utils/response';
+// src/controllers/user.controller.ts
+import type { Request, Response } from "express";
+import { asyncHandler } from "../utils/async.handler";
+import { successResponse } from "../utils/response";
 
-export const getAllUsers = asyncHandler(async (_req: Request, res: Response) => {
-  const users = await userService.getAllUsers();
-  return successResponse(res, 'Daftar pengguna', users);
-});
+export class UserController {
+  constructor(
+    private getAllSvc: any,
+    private getByIdSvc: any,
+    private updateSvc: any,
+    private deleteSvc: any,
+    private searchSvc: any
+  ) {}
 
-export const getUserById = asyncHandler(async (req: Request, res: Response) => {
-  const id = (req.params.id!);
-  const user = await userService.getUserById(id);
-  return successResponse(res, 'Pengguna ditemukan', user);
-});
+  getAllUsers = asyncHandler(async (_: Request, res: Response) => {
+    const users = await this.getAllSvc.execute();
+    return successResponse(res, "Daftar user", users);
+  });
 
-export const updateUser = asyncHandler(async (req: Request, res: Response) => {
-  const id = (req.params.id!);
-  const user = await userService.updateUser(id, req.body);
-  return successResponse(res, 'Pengguna berhasil diupdate', user);
-});
+  getUserById = asyncHandler(async (req: Request, res: Response) => {
+    const user = await this.getByIdSvc.execute(req.params.id);
+    return successResponse(res, "User ditemukan", user);
+  });
 
-export const deleteUser = asyncHandler(async (req: Request, res: Response) => {
-  const id = (req.params.id!);
-  const user = await userService.deleteUser(id);
-  return successResponse(res, 'Pengguna berhasil dihapus', user);
-});
+  updateUser = asyncHandler(async (req: Request, res: Response) => {
+    const user = await this.updateSvc.execute(req.params.id, req.body);
+    return successResponse(res, "User berhasil diupdate", user);
+  });
 
-export const searchUsers = asyncHandler(async (req: Request, res: Response) => {
-  const { name } = req.query;
-  const users = await userService.searchUsers(
-    name as string, 
-  );
-  return successResponse(res, 'Hasil pencarian', users);
-});
+  deleteUser = asyncHandler(async (req: Request, res: Response) => {
+    const user = await this.deleteSvc.execute(req.params.id);
+    return successResponse(res, "User berhasil dihapus", user);
+  });
+
+  searchUsers = asyncHandler(async (req: Request, res: Response) => {
+    const { name, email } = req.query as any;
+    const users = await this.searchSvc.execute(name, email);
+    return successResponse(res, "Hasil pencarian user", users);
+  });
+}

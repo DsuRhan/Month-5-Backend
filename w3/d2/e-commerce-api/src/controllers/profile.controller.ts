@@ -1,45 +1,32 @@
-//src/controllers/profile.controller.ts
+// src/controllers/profile.controller.ts
 import type { Request, Response } from "express";
-import * as profileService from "../services/profile.service";
+import { asyncHandler } from "../utils/async.handler";
 
-export const store = async (req: Request, res: Response) => {
-  try {
-    const userId = req.user?.id;
-    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+export class ProfileController {
+  constructor(
+    private createSvc: any,
+    private getSvc: any,
+    private updateSvc: any,
+    private deleteSvc: any
+  ) {}
 
-    const profile = await profileService.createProfile(userId, req.body);
+  store = asyncHandler(async (req: Request, res: Response) => {
+    const profile = await this.createSvc.execute(req.user!.id, req.body);
     res.status(201).json(profile);
-  } catch (error) {
-    res.status(500).json({ message: "Failed create profile" });
-  }
-};
+  });
 
-export const show = async (req: Request, res: Response) => {
-  try {
-    const userId = req.user?.id;
-    const profile = await profileService.getProfileByUserId(userId!);
+  show = asyncHandler(async (req: Request, res: Response) => {
+    const profile = await this.getSvc.execute(req.user!.id);
     res.json(profile);
-  } catch {
-    res.status(404).json({ message: "Profile not found" });
-  }
-};
+  });
 
-export const update = async (req: Request, res: Response) => {
-  try {
-    const userId = req.user?.id;
-    const profile = await profileService.updateProfile(userId!, req.body);
+  update = asyncHandler(async (req: Request, res: Response) => {
+    const profile = await this.updateSvc.execute(req.user!.id, req.body);
     res.json(profile);
-  } catch {
-    res.status(400).json({ message: "Update failed" });
-  }
-};
+  });
 
-export const destroy = async (req: Request, res: Response) => {
-  try {
-    const userId = req.user?.id;
-    await profileService.deleteProfile(userId!);
+  destroy = asyncHandler(async (req: Request, res: Response) => {
+    await this.deleteSvc.execute(req.user!.id);
     res.status(204).send();
-  } catch {
-    res.status(400).json({ message: "Delete failed" });
-  }
-};
+  });
+}

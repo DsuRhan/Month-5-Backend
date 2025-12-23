@@ -1,63 +1,71 @@
-//src/services/user.service.ts
-import * as UserRepo from "../repositories/user.repository";
+// src/services/user.service.ts
+import { UserRepository } from "../repositories/user.repository";
 import type { User } from "../generated/client";
 
 /* =========================
-   READ
+   GET ALL USERS
 ========================= */
+export class GetAllUsersService {
+  constructor(private repo: UserRepository) {}
 
-export const getAllUsers = async () => {
-  return await UserRepo.findAll();
-};
-
-export const getUserById = async (id: string): Promise<User> => {
-  const user = await UserRepo.findById(id);
-  if (!user) {
-    throw new Error("User not found");
+  async execute(): Promise<User[]> {
+    return this.repo.findAll();
   }
-  return user;
-};
+}
 
 /* =========================
-   UPDATE
+   GET USER BY ID
 ========================= */
+export class GetUserByIdService {
+  constructor(private repo: UserRepository) {}
 
-export const updateUser = async (
-  id: string,
-  data: Partial<User>
-): Promise<User> => {
-  await getUserById(id);
-
-  // prevent password updates here
-  delete (data as any).password;
-
-  return await UserRepo.update(id, data);
-};
-
-/* =========================
-   DELETE (SOFT)
-========================= */
-
-export const deleteUser = async (id: string): Promise<User> => {
-  await getUserById(id);
-
-  return await UserRepo.softDelete(id);
-};
-
-/* =========================
-   SEARCH
-========================= */
-
-export const searchUsers = async (
-  name?: string,
-  email?: string
-): Promise<User[]> => {
-  if (name && email) {
-    return await UserRepo.searchByName(name);
-  } else if (name) {
-    return await UserRepo.searchByName(name);
-  } else if (email) {
-    return await UserRepo.searchByEmail(email);
+  async execute(id: string): Promise<User> {
+    const user = await this.repo.findById(id);
+    if (!user) throw new Error("User not found");
+    return user;
   }
-  return await UserRepo.findAll();
-};
+}
+
+/* =========================
+   UPDATE USER
+========================= */
+export class UpdateUserService {
+  constructor(private repo: UserRepository) {}
+
+  async execute(id: string, data: Partial<User>): Promise<User> {
+    const user = await this.repo.findById(id);
+    if (!user) throw new Error("User not found");
+
+    // never allow password update here
+    delete (data as any).password;
+
+    return this.repo.update(id, data);
+  }
+}
+
+/* =========================
+   DELETE USER (SOFT)
+========================= */
+export class DeleteUserService {
+  constructor(private repo: UserRepository) {}
+
+  async execute(id: string): Promise<User> {
+    const user = await this.repo.findById(id);
+    if (!user) throw new Error("User not found");
+
+    return this.repo.softDelete(id);
+  }
+}
+
+/* =========================
+   SEARCH USERS
+========================= */
+export class SearchUsersService {
+  constructor(private repo: UserRepository) {}
+
+  async execute(name?: string, email?: string): Promise<User[]> {
+    if (name) return this.repo.searchByName(name);
+    if (email) return this.repo.searchByEmail(email);
+    return this.repo.findAll();
+  }
+}

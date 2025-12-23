@@ -1,18 +1,34 @@
-//src/services/profile.service.ts
-import * as ProfileRepo from "../repositories/profile.repository";
+// src/services/profile.service.ts
+import { ProfileRepository } from "../repositories/profile.repository";
 
-export const createProfile = async (userId: string, data: any) => {
-  return await ProfileRepo.create(userId, data);
-};
+export class CreateProfileService {
+  constructor(private repo: ProfileRepository) {}
 
-export const getProfileByUserId = async (userId: string) => {
-  return await ProfileRepo.findByUserId(userId);
-};
+  execute(userId: string, data: any) {
+    return this.repo.create(userId, data);
+  }
+}
 
-export const updateProfile = async (userId: string, data: any) => {
-  return await ProfileRepo.update(userId, data);
-};
+export class GetProfileService {
+  constructor(private repo: ProfileRepository) {}
 
-export const deleteProfile = async (userId: string) => {
-  return await ProfileRepo.remove(userId);
-};
+  execute(userId: string) {
+    return this.repo.findByUserId(userId);
+  }
+}
+
+export class UpdateProfileService {
+  constructor(private repo: ProfileRepository) {}
+
+  execute(userId: string, data: any) {
+    return this.repo.update(userId, data);
+  }
+}
+
+export class DeleteProfileService {
+  constructor(private repo: ProfileRepository) {}
+
+  execute(userId: string) {
+    return this.repo.delete(userId);
+  }
+}

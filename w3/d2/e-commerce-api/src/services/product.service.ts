@@ -1,6 +1,5 @@
-//service
-import * as productRepo from '../repositories/product.repository';
-import type { Product, Prisma } from '../generated/client';
+import type { Prisma } from '../generated/client';
+import { ProductRepository } from '../repositories/product.repository';
 
 interface FindAllParams {
   page: number;
@@ -10,103 +9,107 @@ interface FindAllParams {
   sortOrder?: 'asc' | 'desc';
 }
 
-/* =========================
-   GET ALL (PAGINATION + SEARCH + SORT)
-========================= */
-export const getAllProducts = async (params: FindAllParams) => {
-  const { page, limit, search, sortBy, sortOrder } = params;
-  const skip = (page - 1) * limit;
+/* ======================
+   GET ALL PRODUCTS
+====================== */
+export class GetAllProductsService {
+  constructor(private repo: ProductRepository) {}
 
-  const whereClause: Prisma.ProductWhereInput = {
-    deletedAt: null
-  };
+  async execute(params: FindAllParams) {
+    const { page, limit, search, sortBy, sortOrder } = params;
+    const skip = (page - 1) * limit;
 
-  if (search) {
-    whereClause.name = {
-      contains: search,
-      mode: 'insensitive'
+    const where: Prisma.ProductWhereInput = {
+      deletedAt: null,
+      ...(search && {
+        name: { contains: search, mode: 'insensitive' }
+      })
+    };
+
+    const orderBy: any = sortBy
+      ? { [sortBy]: sortOrder || 'desc' }
+      : { createdAt: 'desc' };
+
+    const products = await this.repo.findAll(skip, limit, where, orderBy);
+    const totalItems = await this.repo.countAll(where);
+
+    return {
+      products,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limit),
+      currentPage: page
     };
   }
+}
 
-  const orderBy: any = sortBy
-    ? { [sortBy]: sortOrder || 'desc' }
-    : { createdAt: 'desc' };
+/* ======================
+   GET PRODUCT BY ID
+====================== */
+export class GetProductByIdService {
+  constructor(private repo: ProductRepository) {}
 
-  const products = await productRepo.findAll(
-    skip,
-    limit,
-    whereClause,
-    orderBy
-  );
-
-  const totalItems = await productRepo.countAll(whereClause);
-
-  return {
-    products,
-    totalItems,
-    totalPages: Math.ceil(totalItems / limit),
-    currentPage: page
-  };
-};
-
-/* =========================
-   GET BY ID
-========================= */
-export const getProductById = async (id: string): Promise<Product> => {
-  const product = await productRepo.findById(id);
-
-  if (!product) {
-    throw new Error('Product not found');
+  async execute(id: string) {
+    const product = await this.repo.findById(id);
+    if (!product) throw new Error('Product not found');
+    return product;
   }
+}
 
-  return product;
-};
+/* ======================
+   CREATE PRODUCT
+====================== */
+export class CreateProductService {
+  constructor(private repo: ProductRepository) {}
 
-/* =========================
-   CREATE
-========================= */
-export const createProduct = async (data: {
-  name: string;
-  price: number;
-  stock: number;
-  description?: string;
-  categoryId: string;
-  storeId?: string;
-  image: string;
-}): Promise<Product> => {
+  async execute(data: {
+    name: string;
+    price: number;
+    stock: number;
+    description?: string;
+    categoryId: string;
+    storeId?: string;
+    image: string;
+  }) {
+    const createData: Prisma.ProductCreateInput = {
+      name: data.name,
+      description: data.description ?? null,
+      price: data.price,
+      stock: data.stock,
+      image: data.image,
+      category: {
+        connect: { id: data.categoryId }
+      },
+      ...(data.storeId && {
+        store: { connect: { id: data.storeId } }
+      })
+    };
 
-  const createData: Prisma.ProductCreateInput = {
-    name: data.name,
-    description: data.description ?? null,
-    price: data.price,
-    stock: data.stock,
-    image: data.image,
-    category: {
-      connect: { id: data.categoryId }
-    },
-    ...(data.storeId && {
-      store: { connect: { id: data.storeId } }
-    })
-  };
+    return this.repo.create(createData);
+  }
+}
 
-  return await productRepo.create(createData);
-};
+/* ======================
+   UPDATE PRODUCT
+====================== */
+export class UpdateProductService {
+  constructor(private repo: ProductRepository) {}
 
-/* =========================
-   UPDATE
-========================= */
-export const updateProduct = async (
-  id: string,
-  data: Prisma.ProductUpdateInput
-): Promise<Product> => {
-  await getProductById(id);
-  return await productRepo.update(id, data);
-};
+  async execute(id: string, data: Prisma.ProductUpdateInput) {
+    const exists = await this.repo.findById(id);
+    if (!exists) throw new Error('Product not found');
+    return this.repo.update(id, data);
+  }
+}
 
-/* =========================
-   DELETE (SOFT)
-========================= */
-export const deleteProduct = async (id: string): Promise<Product> => {
-  await getProductById(id);
-  return await productRepo.softDelete(id);
-};
+/* ======================
+   DELETE PRODUCT (SOFT)
+====================== */
+export class DeleteProductService {
+  constructor(private repo: ProductRepository) {}
+
+  async execute(id: string) {
+    const exists = await this.repo.findById(id);
+    if (!exists) throw new Error('Product not found');
+    return this.repo.softDelete(id);
+  }
+}

@@ -1,96 +1,52 @@
-// src/services/transaction.service.ts
-import prisma from '../prisma';
-import * as TransactionRepo from '../repositories/transaction.repository';
-import type { Transaction } from '../generated/client';
+//src/services/transaction.service.ts
+import prisma from "../prisma";
+import { TransactionRepository } from "../repositories/transaction.repository";
 
-/**
- * Ambil transaksi by ID + relasi lengkap
- */
-export const getTransactionById = async (id: string): Promise<Transaction> => {
-  const transaction = await TransactionRepo.findById(id);
+export class CheckoutTransactionService {
+  constructor(private repo: TransactionRepository) {}
 
-  if (!transaction) {
-    throw new Error('Transaction not found');
+  async checkout(
+    userId: string,
+    items: { productId: string; quantity: number }[]
+  ) {
+    return prisma.$transaction(async (tx) => {
+      let total = 0;
+
+      for (const item of items) {
+        const product = await tx.product.findUnique({
+          where: { id: item.productId }
+        });
+
+        if (!product) throw new Error("Product not found");
+        if (product.stock < item.quantity)
+          throw new Error("Insufficient stock");
+
+        total += Number(product.price) * item.quantity;
+
+        await tx.product.update({
+          where: { id: product.id },
+          data: { stock: { decrement: item.quantity } }
+        });
+      }
+
+      return this.repo.create(
+        {
+          user: { connect: { id: userId } },
+          total,
+          items: {
+            create: items.map(i => ({
+              productId: i.productId,
+              quantity: i.quantity,
+              priceAtTime: 0
+            }))
+          }
+        },
+        tx
+      );
+    });
   }
 
-  return transaction;
-};
-
-
-export const checkout = async (
-  userId: string,
-  items: { productId: string; quantity: number }[]
-): Promise<Transaction> => {
-  return await prisma.$transaction(async (tx) => {
-    let total = 0;
-    const transactionItemsData: {
-      productId: string;
-      quantity: number;
-      priceAtTime: any;
-    }[] = [];
-
-    // Pastikan user ada
-    const user = await tx.user.findUnique({
-      where: { id: userId, deletedAt: null },
-    });
-
-    if (!user) {
-      throw new Error('User not found');
-    }
-
-    // Loop item checkout
-    for (const item of items) {
-      const product = await tx.product.findUnique({
-        where: { id: item.productId },
-      });
-
-      if (!product) {
-        throw new Error(`Product ID ${item.productId} not found`);
-      }
-
-      if (product.stock < item.quantity) {
-        throw new Error(`Insufficient stock for product ${product.name}`);
-      }
-
-      const price = Number(product.price);
-      total += price * item.quantity;
-
-      transactionItemsData.push({
-        productId: product.id,
-        quantity: item.quantity,
-        priceAtTime: product.price,
-      });
-
-      // Update stok
-      await tx.product.update({
-        where: { id: product.id },
-        data: {
-          stock: { decrement: item.quantity },
-        },
-      });
-    }
-
-    // Create Transaction + Items
-    const transaction = await tx.transaction.create({
-      data: {
-        userId,
-        total,
-        items: {
-          create: transactionItemsData,
-        },
-      },
-      include: {
-        items: {
-          include: { product: true },
-        },
-      },
-    });
-
-    return transaction;
-  });
-};
-
-
-export const getAllTransactions = async () => {
-  return await TransactionRepo.findAll();
-      }
+  async getById(id: string) {
+    return this.repo.findById(id);
+  }
+}
