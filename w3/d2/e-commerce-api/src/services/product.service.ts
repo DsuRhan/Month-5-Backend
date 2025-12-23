@@ -1,3 +1,4 @@
+// src/services/product.service.ts
 import type { Prisma } from '../generated/client';
 import { ProductRepository } from '../repositories/product.repository';
 
@@ -9,10 +10,7 @@ interface FindAllParams {
   sortOrder?: 'asc' | 'desc';
 }
 
-/* ======================
-   GET ALL PRODUCTS
-====================== */
-export class GetAllProductsService {
+export class getAllProductsService {
   constructor(private repo: ProductRepository) {}
 
   async execute(params: FindAllParams) {
@@ -42,10 +40,23 @@ export class GetAllProductsService {
   }
 }
 
-/* ======================
-   GET PRODUCT BY ID
-====================== */
-export class GetProductByIdService {
+export class getProductStatsService {
+  constructor(private repo: ProductRepository) {}
+
+  async execute(categoryId?: string) {
+    const overview = await this.repo.getStatistics(categoryId);
+    const byCategory = await this.repo.getProductsByCategoryStats();
+    const lowStock = await this.repo.getLowStockProducts();
+
+    return {
+      overview,
+      byCategory,
+      lowStock
+    };
+  }
+}
+
+export class getProductByIdService {
   constructor(private repo: ProductRepository) {}
 
   async execute(id: string) {
@@ -55,10 +66,7 @@ export class GetProductByIdService {
   }
 }
 
-/* ======================
-   CREATE PRODUCT
-====================== */
-export class CreateProductService {
+export class createProductService {
   constructor(private repo: ProductRepository) {}
 
   async execute(data: {
@@ -70,28 +78,21 @@ export class CreateProductService {
     storeId?: string;
     image: string;
   }) {
-    const createData: Prisma.ProductCreateInput = {
+    return this.repo.create({
       name: data.name,
       description: data.description ?? null,
       price: data.price,
       stock: data.stock,
       image: data.image,
-      category: {
-        connect: { id: data.categoryId }
-      },
+      category: { connect: { id: data.categoryId } },
       ...(data.storeId && {
         store: { connect: { id: data.storeId } }
       })
-    };
-
-    return this.repo.create(createData);
+    });
   }
 }
 
-/* ======================
-   UPDATE PRODUCT
-====================== */
-export class UpdateProductService {
+export class updateProductService {
   constructor(private repo: ProductRepository) {}
 
   async execute(id: string, data: Prisma.ProductUpdateInput) {
@@ -101,10 +102,7 @@ export class UpdateProductService {
   }
 }
 
-/* ======================
-   DELETE PRODUCT (SOFT)
-====================== */
-export class DeleteProductService {
+export class deleteProductService {
   constructor(private repo: ProductRepository) {}
 
   async execute(id: string) {

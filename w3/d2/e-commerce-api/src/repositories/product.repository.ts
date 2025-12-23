@@ -1,8 +1,10 @@
+// src/repositories/product.repository.ts
 import prisma from '../prisma';
 import type { Prisma } from '../generated/client';
 
 export class ProductRepository {
-  findAll(
+
+  async findAll(
     skip: number,
     take: number,
     where: Prisma.ProductWhereInput,
@@ -13,52 +15,72 @@ export class ProductRepository {
       take,
       where,
       orderBy,
-      include: {
-        category: true,
-        store: true
-      }
+      include: { category: true, store: true }
     });
   }
 
-  countAll(where: Prisma.ProductWhereInput) {
+  async countAll(where: Prisma.ProductWhereInput) {
     return prisma.product.count({ where });
   }
 
-  findById(id: string) {
+  async findById(id: string) {
     return prisma.product.findFirst({
       where: { id, deletedAt: null },
-      include: {
-        category: true,
-        store: true
-      }
+      include: { category: true, store: true }
     });
   }
 
-  create(data: Prisma.ProductCreateInput) {
-    return prisma.product.create({
-      data,
-      include: {
-        category: true,
-        store: true
-      }
-    });
+  async create(data: Prisma.ProductCreateInput) {
+    return prisma.product.create({ data });
   }
 
-  update(id: string, data: Prisma.ProductUpdateInput) {
+  async update(id: string, data: Prisma.ProductUpdateInput) {
     return prisma.product.update({
       where: { id },
-      data,
-      include: {
-        category: true,
-        store: true
-      }
+      data
     });
   }
 
-  softDelete(id: string) {
+  async softDelete(id: string) {
     return prisma.product.update({
       where: { id },
       data: { deletedAt: new Date() }
+    });
+  }
+
+  /* ===== ADVANCED QUERY ===== */
+
+  async getStatistics(categoryId?: string) {
+    return prisma.product.aggregate({
+      where: {
+        deletedAt: null,
+        ...(categoryId && { categoryId })
+      },
+      _count: { id: true },
+      _avg: { price: true },
+      _min: { price: true },
+      _max: { price: true },
+      _sum: { stock: true }
+    });
+  }
+
+  async getProductsByCategoryStats() {
+    return prisma.product.groupBy({
+      by: ['categoryId'],
+      where: { deletedAt: null },
+      _count: { id: true },
+      _avg: { price: true }
+    });
+  }
+
+  async getLowStockProducts(limit = 5) {
+    return prisma.product.findMany({
+      where: {
+        deletedAt: null,
+        stock: { lt: 10 }
+      },
+      orderBy: { stock: 'asc' },
+      take: limit
     });
   }
 }

@@ -1,21 +1,24 @@
+//src/controllers/product.controller.ts
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../utils/async.handler';
 import { successResponse } from '../utils/response';
 import {
-  GetAllProductsService,
-  GetProductByIdService,
-  CreateProductService,
-  UpdateProductService,
-  DeleteProductService
+  getAllProductsService,
+  getProductByIdService,
+  createProductService,
+  updateProductService,
+  deleteProductService,
+  getProductStatsService
 } from '../services/product.service';
 
 export class ProductController {
   constructor(
-    private getAllSvc: GetAllProductsService,
-    private getByIdSvc: GetProductByIdService,
-    private createSvc: CreateProductService,
-    private updateSvc: UpdateProductService,
-    private deleteSvc: DeleteProductService
+    private getAllSvc: getAllProductsService,
+    private getByIdSvc: getProductByIdService,
+    private createSvc: createProductService,
+    private updateSvc: updateProductService,
+    private deleteSvc: deleteProductService,
+    private statsSvc: getProductStatsService
   ) {}
 
   getAllProducts = asyncHandler(async (req: Request, res: Response) => {
@@ -35,8 +38,13 @@ export class ProductController {
     });
   });
 
+  getStats = asyncHandler(async (_req: Request, res: Response) => {
+    const stats = await this.statsSvc.execute();
+    return successResponse(res, 'Statistik produk', stats);
+  });
+
   getProductById = asyncHandler(async (req: Request, res: Response) => {
-    const product = await this.getByIdSvc.execute(req.params.id as string);
+    const product = await this.getByIdSvc.execute(req.params.id as any);
     return successResponse(res, 'Produk ditemukan', product);
   });
 
@@ -64,12 +72,12 @@ export class ProductController {
       data.image = `/public/uploads/${req.file.filename}`;
     }
 
-    const product = await this.updateSvc.execute(req.params.id as string, data);
+    const product = await this.updateSvc.execute(req.params.id as any, data);
     return successResponse(res, 'Produk diupdate', product);
   });
 
   deleteProduct = asyncHandler(async (req: Request, res: Response) => {
-    const product = await this.deleteSvc.execute(req.params.id as string);
+    const product = await this.deleteSvc.execute(req.params.id as any);
     return successResponse(res, 'Produk dihapus', product);
   });
 }
