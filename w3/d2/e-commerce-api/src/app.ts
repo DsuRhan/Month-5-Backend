@@ -10,6 +10,8 @@ import userRoutes from './routes/user.route';
 import authRoutes from './routes/auth.route';
 import transactionRoutes from './routes/transaction.route';
 import { errorHandler } from './middlewares/error.handler';
+import swaggerUi from 'swagger-ui-express';
+import swaggerSpec from './utils/swagger'; // Import config yang tadi dibuat
 
 const app = express();
 
@@ -17,20 +19,16 @@ app.use(helmet());
 app.use(cors());
 app.use(morgan('dev'));
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Custom middleware (dari Hari 4)
-app.use((req, res, next) => {
-  req.startTime = Date.now();
-  const apiKey = req.headers['x-api-key'] as string;
-  if (!apiKey) return res.status(401).json({ success: false, message: 'Kirim header X-API-Key' });
-  req.apiKey = apiKey;
-  next();
-});
+// Route Dokumentasi
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Routes
 app.get('/', (req, res) => {
-  const waktu = Date.now() - (req.startTime || 0);
-  res.json({ message: `Halo pemilik API Key: ${req.apiKey}! Hari 5 – MVC E-Commerce + Service`, waktu_proses: `${waktu}ms` });
+  res.redirect('/api-docs')
+  const waktu = Date.now()
+  res.json({ message: `Halo pemilik API Key: ${req}! Hari 5 – MVC E-Commerce + Service`, waktu_proses: `${waktu}ms` });
 });
 
 app.use('/api', productRoutes);
