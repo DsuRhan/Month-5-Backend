@@ -1,3 +1,4 @@
+// src/middlewares/product.validation.ts
 import { body, param, validationResult, type ValidationChain } from 'express-validator';
 import type { Request, Response, NextFunction } from 'express';
 import { errorResponse } from '../utils/response';
@@ -35,5 +36,5 @@ export const createStoreValidation = [
 
 export const getStoreByIdValidation = [
   param('id')
-    .isNumeric().withMessage('ID harus angka')
+    .isUUID().withMessage('ID harus UUID valid')
 ];

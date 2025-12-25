@@ -1,4 +1,3 @@
-//src/controllers/category.controller.ts
 import { asyncHandler } from '../utils/async.handler';
 import { successResponse } from '../utils/response';
 import type { Request, Response } from 'express';
@@ -28,31 +27,34 @@ export class StoreController {
       sortOrder: req.query.sortOrder as any
     });
 
-    return successResponse(res, 'Daftar toko', result.stores, {
-      page: result.currentPage,
-      limit: Number(req.query.limit) || 10,
-      total: result.totalItems,
-      totalPages: result.totalPages
+    return successResponse(res, 'Daftar toko', {
+      stores: result.stores
     });
   });
 
-  getById = asyncHandler(async (req: any, res: any) => {
-    const category = await this.getByIdSvc.execute(req.params.id);
-    return successResponse(res, 'Kategori ditemukan', category);
+  getById = asyncHandler(async (req: Request, res: Response) => {
+    const store = await this.getByIdSvc.execute(req.params.id as any);
+    return successResponse(res, 'Store ditemukan', store);
   });
 
-  create = asyncHandler(async (req: any, res: any) => {
-    const category = await this.createSvc.execute(req.user.id, req.body);
-    return successResponse(res, 'Kategori dibuat', category, null, 201);
+  create = asyncHandler(async (req: Request, res: Response) => {
+    const { userId, name, description } = req.body;
+
+    const store = await this.createSvc.execute(userId, {
+      name,
+      description
+    });
+
+    return successResponse(res, 'Store dibuat', store, null, 201);
   });
 
-  update = asyncHandler(async (req: any, res: any) => {
-    const category = await this.updateSvc.execute(req.params.id, req.body);
-    return successResponse(res, 'Kategori diupdate', category);
+  update = asyncHandler(async (req: Request, res: Response) => {
+    const store = await this.updateSvc.execute(req.params.id as any, req.body);
+    return successResponse(res, 'Store diupdate', store);
   });
 
-  delete = asyncHandler(async (req: any, res: any) => {
-    const category = await this.deleteSvc.execute(req.params.id);
-    return successResponse(res, 'Kategori dihapus', category);
+  delete = asyncHandler(async (req: Request, res: Response) => {
+    await this.deleteSvc.execute(req.params.id as any);
+    return successResponse(res, 'Store dihapus', null);
   });
 }

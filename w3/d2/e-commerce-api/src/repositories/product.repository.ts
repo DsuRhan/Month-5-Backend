@@ -64,14 +64,24 @@ export class ProductRepository {
     });
   }
 
-  async getProductsByCategoryStats() {
-    return prisma.product.groupBy({
-      by: ['categoryId'],
-      where: { deletedAt: null },
-      _count: { id: true },
-      _avg: { price: true }
-    });
-  }
+async getProductsByCategoryStats(categoryId?: string) {
+  const where: Prisma.ProductWhereInput = {
+    deletedAt: null,
+    ...(categoryId && { categoryId })
+  };
+
+  const count = await prisma.product.count({ where });
+  if (count === 0) return [];
+
+  return prisma.product.groupBy({
+    by: ['categoryId'],
+    where,
+    _count: { id: true },
+    _avg: { price: true }
+  });
+}
+
+
 
   async getLowStockProducts(limit = 5) {
     return prisma.product.findMany({

@@ -15,7 +15,8 @@ import { upload } from '../middlewares/upload.middleware';
 import { validate } from '../utils/validate';
 import {
   createProductValidation,
-  getProductByIdValidation
+  getProductByIdValidation,
+  updateProductValidation
 } from '../middlewares/product.validation';
 
 const router = Router();
@@ -76,6 +77,27 @@ const controller = new ProductController(
  */
 router.get('/products', authenticate, controller.getAllProducts);
 
+
+/**
+ * @swagger
+ * /products/stats:
+ *   get:
+ *     summary: Get product statistics
+ *     tags: [Products]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: categoryId
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: Product statistics overview
+ */
+router.get('/products/stats', authenticate, controller.getStats);
+
 /**
  * @swagger
  * /products/{id}:
@@ -104,25 +126,6 @@ router.get(
   controller.getProductById
 );
 
-/**
- * @swagger
- * /products/stats:
- *   get:
- *     summary: Get product statistics
- *     tags: [Products]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: categoryId
- *         schema:
- *           type: string
- *           format: uuid
- *     responses:
- *       200:
- *         description: Product statistics overview
- */
-router.get('/products/stats', authenticate, controller.getStats);
 
 /**
  * @swagger
@@ -216,10 +219,12 @@ router.post(
 router.put(
   '/products/:id',
   authenticate,
-  upload.single('image'),
-  validate(createProductValidation),
+  upload.single('image'), // ← WAJIB
+  validate(getProductByIdValidation.concat(updateProductValidation)),
   controller.updateProduct
 );
+
+
 
 /**
  * @swagger

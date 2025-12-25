@@ -1,3 +1,4 @@
+// src/middlewares/product.validation.ts
 import { body, param, validationResult, type ValidationChain } from 'express-validator';
 import type { Request, Response, NextFunction } from 'express';
 import { errorResponse } from '../utils/response';
@@ -21,6 +22,29 @@ export const validate = (validations: ValidationChain[]) => {
   };
 };
 
+export const updateProductValidation = [
+  body('name')
+    .optional()
+    .trim()
+    .isLength({ min: 3 }).withMessage('Nama produk minimal 3 karakter'),
+
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ min: 10 }).withMessage('Deskripsi minimal 10 karakter'),
+
+  body('price')
+    .optional()
+    .isNumeric().withMessage('Harga harus angka')
+    .custom(v => v > 0).withMessage('Harga harus lebih dari 0'),
+
+  body('stock')
+    .optional()
+    .isNumeric().withMessage('Stok harus angka')
+    .custom(v => v >= 0).withMessage('Stok tidak boleh negatif')
+];
+
+
 export const createProductValidation = [
   body('name')
     .trim()
@@ -40,10 +64,15 @@ export const createProductValidation = [
   body('stock')
     .notEmpty().withMessage('Stok wajib diisi')
     .isNumeric().withMessage('Stok harus angka')
-    .custom((value: number) => value >= 0).withMessage('Stok tidak boleh negatif')
+    .custom((value: number) => value >= 0).withMessage('Stok tidak boleh negatif'),
+
+  body('categoryId')
+  .notEmpty()
+  .isUUID()
+
 ];
 
 export const getProductByIdValidation = [
   param('id')
-    .isNumeric().withMessage('ID harus angka')
+    .isUUID().withMessage('ID harus UUID valid')
 ];

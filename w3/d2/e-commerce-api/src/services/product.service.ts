@@ -45,16 +45,25 @@ export class getProductStatsService {
 
   async execute(categoryId?: string) {
     const overview = await this.repo.getStatistics(categoryId);
-    const byCategory = await this.repo.getProductsByCategoryStats();
-    const lowStock = await this.repo.getLowStockProducts();
 
-    return {
-      overview,
-      byCategory,
-      lowStock
-    };
+    if (overview._count.id === 0) {
+      return {
+        overview,
+        byCategory: [],
+        lowStock: []
+      };
+    }
+
+    const byCategory =
+      await this.repo.getProductsByCategoryStats(categoryId);
+
+    const lowStock =
+      await this.repo.getLowStockProducts();
+
+    return { overview, byCategory, lowStock };
   }
 }
+
 
 export class getProductByIdService {
   constructor(private repo: ProductRepository) {}

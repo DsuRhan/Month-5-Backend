@@ -1,3 +1,4 @@
+// src/utils/validate.ts
 import { validationResult, type ValidationChain } from 'express-validator';
 import type { Request, Response, NextFunction } from 'express';
 import { errorResponse } from './response';

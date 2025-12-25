@@ -1,4 +1,4 @@
-//src/controllers/product.controller.ts
+// src/controllers/product.controller.ts
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../utils/async.handler';
 import { successResponse } from '../utils/response';
@@ -21,6 +21,7 @@ export class ProductController {
     private statsSvc: getProductStatsService
   ) {}
 
+  // ✅ FIX RESPONSE SHAPE
   getAllProducts = asyncHandler(async (req: Request, res: Response) => {
     const result = await this.getAllSvc.execute({
       page: Number(req.query.page) || 1,
@@ -30,26 +31,31 @@ export class ProductController {
       sortOrder: req.query.sortOrder as 'asc' | 'desc'
     });
 
-    return successResponse(res, 'Daftar produk', result.products, {
-      page: result.currentPage,
-      limit: Number(req.query.limit) || 10,
-      total: result.totalItems,
-      totalPages: result.totalPages
+    return successResponse(res, 'Daftar produk', {
+      products: result.products,
+      totalItems: result.totalItems
     });
   });
 
-  getStats = asyncHandler(async (_req: Request, res: Response) => {
-    const stats = await this.statsSvc.execute();
-    return successResponse(res, 'Statistik produk', stats);
-  });
+ getStats = asyncHandler(async (req: Request, res: Response) => {
+  const stats = await this.statsSvc.execute(req.query.categoryId as string);
+  return successResponse(res, 'Statistik produk', stats);
+});
+
 
   getProductById = asyncHandler(async (req: Request, res: Response) => {
     const product = await this.getByIdSvc.execute(req.params.id as any);
     return successResponse(res, 'Produk ditemukan', product);
   });
 
+  // ✅ RETURN ONLY ID
   createProduct = asyncHandler(async (req: Request, res: Response) => {
-    if (!req.file) return res.status(400).json({ message: 'Image is required' });
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'Image is required'
+      });
+    }
 
     const product = await this.createSvc.execute({
       ...req.body,
@@ -58,15 +64,28 @@ export class ProductController {
       image: `/public/uploads/${req.file.filename}`
     });
 
-    return successResponse(res, 'Produk dibuat', product, null, 201);
+    return successResponse(
+      res,
+      'Produk dibuat',
+      { id: product.id },
+      null,
+      201
+    );
   });
 
   updateProduct = asyncHandler(async (req: Request, res: Response) => {
     const data: any = {
-      ...req.body,
-      price: req.body.price && Number(req.body.price),
-      stock: req.body.stock && Number(req.body.stock)
-    };
+  ...req.body
+};
+
+if (req.body.price !== undefined) {
+  data.price = Number(req.body.price);
+}
+
+if (req.body.stock !== undefined) {
+  data.stock = Number(req.body.stock);
+}
+
 
     if (req.file) {
       data.image = `/public/uploads/${req.file.filename}`;
@@ -76,8 +95,9 @@ export class ProductController {
     return successResponse(res, 'Produk diupdate', product);
   });
 
+  // ✅ NO DATA RETURNED
   deleteProduct = asyncHandler(async (req: Request, res: Response) => {
-    const product = await this.deleteSvc.execute(req.params.id as any);
-    return successResponse(res, 'Produk dihapus', product);
+    await this.deleteSvc.execute(req.params.id as any);
+    return successResponse(res, 'Produk dihapus');
   });
 }
